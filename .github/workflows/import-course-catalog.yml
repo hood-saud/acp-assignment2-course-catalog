@@ -1,0 +1,29 @@
+name: Import original assignment history
+
+on: workflow_dispatch
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    if: github.actor == github.repository_owner && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify and merge the original development commits
+        shell: bash
+        run: |
+          set -euo pipefail
+          git bundle verify course-catalog.bundle
+          expected=617aa6c31696ceafd406c570d2c9aec19bbe3b80
+          actual=$(git bundle list-heads course-catalog.bundle refs/heads/main | cut -d ' ' -f 1)
+          test "$actual" = "$expected"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch ./course-catalog.bundle refs/heads/main:refs/remotes/bundle/main
+          git merge --allow-unrelated-histories --no-edit refs/remotes/bundle/main
+          git push origin HEAD:main
